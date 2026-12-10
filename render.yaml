@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: codegateseek
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: HF_API_URL
+        value: https://router.huggingface.co/v1/chat/completions
+      - key: HF_MODEL_ID
+        value: deepseek-ai/DeepSeek-V4.1-Flash:cheapest
+      - key: CODEGATESEEK_MODEL_NAME
+        value: codegateseek
+      - key: HF_TOKEN
+        sync: false
+      - key: CODEGATESEEK_API_KEY
+        sync: false
