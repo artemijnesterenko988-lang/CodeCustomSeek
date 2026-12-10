@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101116">
+  <title>CodeGateSeek — AI Lab</title>
+  <style>
+    :root{color-scheme:dark;--bg:#101116;--panel:#191b23;--line:#2b2e3a;--muted:#a2a7b5;--accent:#8b7cff;--text:#f4f4f7}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#29234d 0,transparent 55%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+    main{max-width:900px;margin:0 auto;padding:32px 18px 60px}.top{display:flex;align-items:center;gap:12px;margin-bottom:26px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#9a8cff,#5b4bd8);display:grid;place-items:center;font-weight:900;color:white}.eyebrow{font-size:11px;letter-spacing:.16em;color:#b8adff;text-transform:uppercase}.top h1{font-size:22px;margin:0}.status{margin-left:auto;color:var(--muted);font-size:12px}.panel{background:rgba(25,27,35,.94);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 18px 55px #0004}
+    .intro{color:var(--muted);margin:0 0 18px}.row{display:flex;gap:10px;flex-wrap:wrap}input,textarea{width:100%;background:#101218;border:1px solid var(--line);border-radius:11px;padding:12px;color:var(--text);font:inherit;outline:none}input:focus,textarea:focus{border-color:var(--accent)}.key{margin-bottom:10px}.chat{height:360px;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:4px 2px 14px}.bubble{max-width:88%;white-space:pre-wrap;padding:12px 14px;border-radius:14px;background:#242632;overflow-wrap:anywhere}.bubble.user{align-self:flex-end;background:#393064}.bubble.assistant{align-self:flex-start}.bubble.error{border:1px solid #9a5050;color:#ffbcbc}.composer{display:flex;gap:10px;align-items:end}.composer textarea{min-height:54px;max-height:150px;resize:vertical}.btn{border:0;border-radius:11px;padding:12px 18px;background:var(--accent);color:white;font-weight:700;cursor:pointer}.btn:disabled{opacity:.5;cursor:wait}.hint{font-size:12px;color:var(--muted);margin-top:12px}.foot{color:#777d8c;text-align:center;font-size:12px;margin-top:18px}code{color:#c7bfff}
+    @media(max-width:600px){main{padding:20px 12px}.panel{padding:14px}.chat{height:48vh}.status{font-size:11px}}
+  </style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="logo">CG</div>
+    <div><div class="eyebrow">CodeGate AI Lab</div><h1>CodeGateSeek</h1></div>
+    <div class="status" id="status">Checking service…</div>
+  </header>
+  <section class="panel">
+    <p class="intro">Test the CodeGateSeek assistant. Your API key is kept in this browser tab and sent only to this service.</p>
+    <input class="key" id="apiKey" type="password" autocomplete="off" placeholder="Service API key (provided by administrator)">
+    <div class="chat" id="chat" aria-live="polite">
+      <div class="bubble assistant">Hello! I'm CodeGateSeek. Send a message to test the configured model.</div>
+    </div>
+    <form id="form" class="composer">
+      <textarea id="prompt" placeholder="Ask CodeGateSeek something…" required></textarea>
+      <button class="btn" id="send" type="submit">Send</button>
+    </form>
+    <div class="hint">Model: <code>codegateseek</code> · API: <code>/v1/chat/completions</code></div>
+  </section>
+  <div class="foot">CodeGateSeek is an experimental assistant service. Provider availability and response quality may vary.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const messages=[{role:"system",content:"You are CodeGateSeek, the experimental AI assistant for CodeGate. Be accurate, clear, and honest about uncertainty. For coding requests, provide practical, secure solutions."}];
+function bubble(text,kind="assistant"){const el=document.createElement("div");el.className="bubble "+kind;el.textContent=text;$("chat").appendChild(el);$("chat").scrollTop=$("chat").scrollHeight;return el;}
+async function check(){try{const r=await fetch("/health");const d=await r.json();$("status").textContent=d.inference_configured?"API online · "+d.model:"Service online · model not configured";}catch{$("status").textContent="Service unavailable";}}
+$("form").addEventListener("submit",async e=>{
+ e.preventDefault();const text=$("prompt").value.trim();if(!text)return;
+ $("prompt").value="";messages.push({role:"user",content:text});bubble(text,"user");
+ const wait=bubble("Thinking…");$("send").disabled=true;
+ try{
+  const headers={"Content-Type":"application/json"};const key=$("apiKey").value.trim();if(key)headers.Authorization="Bearer "+key;
+  const r=await fetch("/v1/chat/completions",{method:"POST",headers,body:JSON.stringify({model:"codegateseek",messages,temperature:0.6,max_tokens:1200,stream:false})});
+  const data=await r.json();if(!r.ok)throw new Error(data.detail||"Request failed ("+r.status+")");
+  const answer=data.choices?.[0]?.message?.content;if(typeof answer!=="string")throw new Error("The model returned an empty response.");
+  wait.remove();messages.push({role:"assistant",content:answer});bubble(answer);
+ }catch(err){wait.remove();messages.pop();bubble(err.message,"error");}
+ finally{$("send").disabled=false;$("prompt").focus();}
+});
+check();
+</script>
+</body>
+</html>
